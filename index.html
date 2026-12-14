@@ -4,263 +4,283 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Quiz Battle AI</title>
+<title>Quiz Battle</title>
 <style>
 *{box-sizing:border-box}
 body{
-margin:0;padding:18px;
-font-family:Arial,sans-serif;
-background:linear-gradient(135deg,#10152f,#29134d);
-color:white;text-align:center
+ margin:0;min-height:100vh;font-family:Arial,sans-serif;
+ color:#fff;background:linear-gradient(145deg,#10152f,#202b55,#39236a);
+ padding:20px;
 }
-.container{max-width:650px;margin:auto}
-h1{color:#65c7ff;font-size:36px}
+.container{max-width:850px;margin:auto}
+header{text-align:center;padding:20px 0}
+.logo{font-size:42px;margin-bottom:8px}
+h1{font-size:32px;margin:5px;color:#ffe082}
+.subtitle{color:#c7cbea}
 .card{
-background:#20264b;padding:22px;
-border-radius:20px;margin:15px 0;
-box-shadow:0 5px 20px #0005
+ background:#ffffff12;border:1px solid #ffffff25;
+ border-radius:20px;padding:20px;margin:18px 0;
+ box-shadow:0 10px 30px #0003;backdrop-filter:blur(10px)
 }
-button{
-width:100%;padding:14px;margin:7px 0;
-border:0;border-radius:12px;
-background:#4169e1;color:white;
-font-size:17px;cursor:pointer
+h2{font-size:21px;margin-top:0}
+.categories{
+ display:grid;grid-template-columns:repeat(2,1fr);gap:12px
 }
-button:disabled{opacity:.7;cursor:default}
-button:hover:not(:disabled){background:#6094ff}
-.category{background:#343d70}
+button,select{
+ border:0;border-radius:12px;padding:14px;
+ font-size:16px;font-weight:bold;cursor:pointer
+}
+.category{
+ color:white;background:#ffffff15;border:1px solid #ffffff30;
+ min-height:65px;transition:.2s
+}
+.category:hover,.category.selected{background:#7256dc;border-color:#ffe082}
+select{width:100%;background:#fff;color:#222;margin:10px 0}
+.primary{width:100%;background:#ffcf5c;color:#25213c;margin-top:12px}
+.primary:hover{background:#ffe39b}
 .hidden{display:none}
-#timer{font-size:30px;color:#ffd166}
-.scores{
-display:flex;justify-content:space-around;
-gap:10px;margin:15px 0
+.scoreboard{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center}
+.score{
+ background:#ffffff12;padding:15px;border-radius:15px
 }
-.scores div{
-background:#303962;padding:14px;
-border-radius:12px;flex:1
+.score strong{display:block;font-size:27px;color:#ffe082;margin-top:7px}
+.timer{text-align:center;font-size:22px;color:#ffcf5c;font-weight:bold}
+.question{font-size:22px;line-height:1.7;margin:20px 0}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.answer{
+ background:#ffffff18;color:white;border:1px solid #ffffff30;
+ text-align:right;min-height:58px
 }
-.score{font-size:25px;color:#65ffb0}
-#question{font-size:23px;line-height:1.6}
-.small{color:#bbc5e8}
+.answer:hover:not(:disabled){background:#6551bb}
+.answer:disabled{opacity:.75;cursor:default}
+.correct{background:#16834d!important}
+.wrong{background:#a83249!important}
+.message{text-align:center;min-height:28px;font-weight:bold;margin:15px 0}
+.result{text-align:center;font-size:22px;line-height:1.8}
+footer{text-align:center;color:#aeb7dc;padding:20px;font-size:13px}
+@media(max-width:500px){
+ body{padding:12px}
+ h1{font-size:27px}
+ .question{font-size:19px}
+ .answers{grid-template-columns:1fr}
+ .categories{gap:8px}
+ .category{font-size:14px;padding:10px}
+}
 </style>
 </head>
 <body>
 <div class="container">
+<header>
+ <div class="logo">⚔️ 🧠</div>
+ <h1>QUIZ BATTLE</h1>
+ <div class="subtitle">اختبر معلوماتك وتحدَّ الذكاء الاصطناعي!</div>
+</header>
 
-<h1>⚔️ Quiz Battle AI</h1>
-<p class="small">تحدَّ الذكاء الاصطناعي وكن البطل!</p>
+<section class="card" id="setup">
+ <h2>🎮 اختر مجال المعركة</h2>
+ <div class="categories" id="categories"></div>
+ <h2 style="margin-top:22px">🤖 مستوى الخصم</h2>
+ <select id="difficulty">
+  <option value="easy">سهل</option>
+  <option value="medium" selected>متوسط</option>
+  <option value="hard">صعب</option>
+ </select>
+ <button class="primary" onclick="startGame()">ابدأ المعركة 🚀</button>
+</section>
 
-<div class="card" id="home">
-<h2>اختر مستوى الخصم</h2>
-<button onclick="setDifficulty('easy')">🟢 سهل</button>
-<button onclick="setDifficulty('medium')">🟡 متوسط</button>
-<button onclick="setDifficulty('hard')">🔴 صعب</button>
+<section class="card hidden" id="game">
+ <div class="scoreboard">
+  <div class="score">👤 أنت<strong id="playerScore">0</strong></div>
+  <div class="score">🤖 الخصم<strong id="aiScore">0</strong></div>
+ </div>
+ <div class="timer" id="timer">⏱ 15</div>
+ <div class="question" id="question"></div>
+ <div class="answers" id="answers"></div>
+ <div class="message" id="message"></div>
+ <button class="primary hidden" id="next" onclick="nextQuestion()">السؤال التالي ←</button>
+</section>
 
-<h2>اختر فئة التحدي</h2>
-<button class="category" onclick="startGame('general')">🌍 ثقافة عامة</button>
-<button class="category" onclick="startGame('science')">🔬 العلوم</button>
-<button class="category" onclick="startGame('history')">📜 التاريخ</button>
-<button class="category" onclick="startGame('geography')">🗺️ الجغرافيا</button>
-<button class="category" onclick="startGame('sport')">⚽ الرياضة</button>
-<button class="category" onclick="startGame('technology')">💻 التكنولوجيا</button>
-<p class="small" id="difficultyText">المستوى: متوسط</p>
-</div>
+<section class="card hidden" id="result">
+ <div class="result" id="resultText"></div>
+ <button class="primary" onclick="backHome()">العب مرة أخرى 🔄</button>
+</section>
 
-<div class="card hidden" id="game">
-<div class="scores">
-<div>
-👤 أنت
-<div class="score" id="playerScore">0</div>
-</div>
-<div>
-🤖 AI
-<div class="score" id="aiScore">0</div>
-</div>
-</div>
-
-<p>السؤال <span id="number">1</span> من 5</p>
-<div id="timer">15</div>
-<h2 id="question"></h2>
-<div id="answers"></div>
-<p id="feedback"></p>
-<p class="small" id="aiStatus">الخصم يفكر...</p>
-</div>
-
-<div class="card hidden" id="result">
-<h2>🏆 انتهت المباراة!</h2>
-<h1 id="winner"></h1>
-<p id="finalScore"></p>
-<button onclick="location.reload()">مباراة جديدة</button>
-</div>
-
+<footer>QUIZ BATTLE • تحدَّ نفسك كل يوم</footer>
 </div>
 
 <script>
-const questions={
-general:[
-["ما عاصمة اليابان؟",["طوكيو","بكين","سيول","بانكوك"],0],
-["كم عدد قارات العالم؟",["5","6","7","8"],2],
-["ما أكبر محيط في العالم؟",["الأطلسي","الهندي","الهادئ","المتجمد"],2],
-["ما اللغة الرسمية في البرازيل؟",["الإسبانية","البرتغالية","الفرنسية","الإنجليزية"],1],
-["ما أكبر حيوان على الأرض؟",["الفيل","الزرافة","الحوت الأزرق","القرش"],2]
-],
-science:[
-["ما الرمز الكيميائي للماء؟",["CO2","O2","H2O","NaCl"],2],
-["ما الكوكب الأقرب إلى الشمس؟",["الأرض","عطارد","المريخ","الزهرة"],1],
-["ما العضو الذي يضخ الدم؟",["الرئة","الكبد","القلب","الكلى"],2],
-["ما الغاز الذي يحتاجه الإنسان للتنفس؟",["الأكسجين","النيتروجين","الهيدروجين","الهيليوم"],0],
-["كم عدد عظام الإنسان البالغ تقريباً؟",["106","206","306","406"],1]
-],
-history:[
-["في أي بلد بنيت الأهرامات الشهيرة؟",["العراق","مصر","اليونان","إيطاليا"],1],
-["من أول إنسان مشى على القمر؟",["يوري غاغارين","نيل أرمسترونغ","بز ألدرين","مايكل كولينز"],1],
-["أين نشأت الألعاب الأولمبية القديمة؟",["روما","مصر","اليونان","الصين"],2],
-["في أي سنة انتهت الحرب العالمية الثانية؟",["1943","1944","1945","1946"],2],
-["من القائد القرطاجي الذي عبر جبال الألب؟",["يوليوس قيصر","حنبعل","الإسكندر","نيرون"],1]
-],
-geography:[
-["ما أكبر دولة في العالم مساحة؟",["الصين","كندا","روسيا","أمريكا"],2],
-["ما عاصمة الجزائر؟",["وهران","الجزائر","قسنطينة","عنابة"],1],
-["ما أطول نهر في إفريقيا؟",["الكونغو","النيل","النيجر","السنغال"],1],
-["في أي قارة تقع الأرجنتين؟",["آسيا","أوروبا","أفريقيا","أمريكا الجنوبية"],3],
-["ما عاصمة أستراليا؟",["سيدني","ملبورن","كانبيرا","بيرث"],2]
-],
-sport:[
-["كم عدد لاعبي فريق كرة القدم داخل الملعب؟",["9","10","11","12"],2],
-["أين أقيمت أول بطولة كأس عالم لكرة القدم؟",["البرازيل","إيطاليا","الأوروغواي","فرنسا"],2],
-["كم عدد الحلقات الأولمبية؟",["4","5","6","7"],1],
-["ما الرياضة التي يمارسها رافاييل نادال؟",["التنس","السباحة","كرة السلة","الجولف"],0],
-["كم شوطاً في مباراة كرة القدم العادية؟",["شوط واحد","شوطان","ثلاثة أشواط","أربعة أشواط"],1]
-],
-technology:[
-["ماذا تعني CPU؟",["وحدة المعالجة المركزية","ذاكرة التخزين","الشاشة","نظام التشغيل"],0],
-["من أسس شركة Microsoft؟",["ستيف جوبز","بيل غيتس","مارك زوكربيرغ","إيلون ماسك"],1],
-["ما اللغة المستخدمة لبناء هيكل صفحات الويب؟",["HTML","SQL","C","Swift"],0],
-["ماذا تعني AI؟",["الإنترنت","الذكاء الاصطناعي","الأمن الرقمي","البرمجة"],1],
-["أي شركة طورت نظام Android؟",["Apple","Microsoft","Google","IBM"],2]
-]
+const database={
+ "🌍 ثقافة عامة":[
+ ["ما عاصمة اليابان؟",["طوكيو","سيول","بكين","بانكوك"],0],
+ ["كم عدد أيام السنة الكبيسة؟",["364","365","366","367"],2],
+ ["ما أكبر محيط في العالم؟",["الأطلسي","الهندي","المتجمد","الهادئ"],3],
+ ["ما اللغة الرسمية في البرازيل؟",["الإسبانية","البرتغالية","الفرنسية","الإنجليزية"],1],
+ ["كم عدد قارات العالم؟",["5","6","7","8"],2],
+ ["ما أكبر حيوان على الأرض؟",["الفيل","الحوت الأزرق","الزرافة","القرش"],1],
+ ["ما عملة المملكة المتحدة؟",["اليورو","الدولار","الجنيه الإسترليني","الفرنك"],2],
+ ["ما أسرع حيوان بري؟",["الأسد","الفهد","الحصان","النمر"],1]
+ ],
+ "🔬 علوم":[
+ ["ما رمز الماء الكيميائي؟",["CO2","H2O","O2","NaCl"],1],
+ ["ما الكوكب الأحمر؟",["الزهرة","المريخ","المشتري","زحل"],1],
+ ["ما الغاز الذي يحتاجه الإنسان للتنفس؟",["النيتروجين","الهيدروجين","الأكسجين","الهيليوم"],2],
+ ["كم عدد عظام الإنسان البالغ تقريباً؟",["106","206","306","406"],1],
+ ["ما أقرب نجم إلى الأرض؟",["الشمس","سيريوس","النجم القطبي","فيغا"],0],
+ ["ما وحدة قياس القوة؟",["واط","جول","نيوتن","فولت"],2],
+ ["أي عضو يضخ الدم؟",["الرئة","القلب","الكبد","الكلية"],1],
+ ["ما سرعة الضوء التقريبية؟",["300 ألف كم/ث","30 ألف كم/ث","3 آلاف كم/ث","3 ملايين كم/ث"],0]
+ ],
+ "📜 تاريخ":[
+ ["في أي عام انتهت الحرب العالمية الثانية؟",["1939","1942","1945","1950"],2],
+ ["من بنى الأهرامات؟",["الرومان","المصريون القدماء","الإغريق","الفرس"],1],
+ ["أين بدأت الثورة الصناعية؟",["فرنسا","ألمانيا","بريطانيا","إيطاليا"],2],
+ ["من أول رئيس للولايات المتحدة؟",["لينكولن","واشنطن","جيفرسون","روزفلت"],1],
+ ["في أي عام سقط جدار برلين؟",["1985","1987","1989","1991"],2],
+ ["أين نشأت الألعاب الأولمبية القديمة؟",["مصر","اليونان","روما","الصين"],1],
+ ["من القائد الذي فتح القسطنطينية عام 1453؟",["صلاح الدين","محمد الفاتح","سليمان القانوني","بايزيد"],1],
+ ["ما الحضارة التي اشتهرت بالكتابة المسمارية؟",["السومرية","الرومانية","الإغريقية","الفينيقية"],0]
+ ],
+ "🗺️ جغرافيا":[
+ ["ما أكبر دولة في العالم مساحة؟",["الصين","كندا","روسيا","أمريكا"],2],
+ ["ما عاصمة أستراليا؟",["سيدني","ملبورن","كانبيرا","بيرث"],2],
+ ["في أي قارة تقع الجزائر؟",["آسيا","أفريقيا","أوروبا","أمريكا"],1],
+ ["ما أطول نهر في أفريقيا؟",["الكونغو","النيجر","النيل","الزمبيزي"],2],
+ ["ما أعلى جبل في العالم؟",["كيليمنجارو","إيفرست","الألب","مون بلان"],1],
+ ["أي بحر يفصل أوروبا عن أفريقيا؟",["الأحمر","المتوسط","الأسود","البلطيق"],1],
+ ["ما عاصمة كندا؟",["تورونتو","فانكوفر","أوتاوا","مونتريال"],2],
+ ["في أي دولة تقع مدينة إسطنبول؟",["اليونان","تركيا","بلغاريا","مصر"],1]
+ ],
+ "⚽ رياضة":[
+ ["كم عدد لاعبي فريق كرة القدم داخل الملعب؟",["9","10","11","12"],2],
+ ["كم مدة مباراة كرة القدم الأساسية؟",["60 دقيقة","80 دقيقة","90 دقيقة","100 دقيقة"],2],
+ ["من فاز بكأس العالم 2022؟",["فرنسا","الأرجنتين","البرازيل","ألمانيا"],1],
+ ["ما الرياضة التي يستخدم فيها المضرب والريشة؟",["التنس","الريشة الطائرة","الاسكواش","الغولف"],1],
+ ["كم عدد الحلقات الأولمبية؟",["4","5","6","7"],1],
+ ["ما الدولة التي فازت بأكبر عدد من كؤوس العالم لكرة القدم للرجال؟",["ألمانيا","إيطاليا","البرازيل","الأرجنتين"],2],
+ ["في أي رياضة يُستخدم مصطلح ضربة قاضية؟",["السباحة","الملاكمة","التنس","الجري"],1],
+ ["كم لاعباً في فريق كرة السلة داخل الملعب؟",["4","5","6","7"],1]
+ ],
+ "💻 تكنولوجيا":[
+ ["ماذا تعني CPU؟",["وحدة المعالجة المركزية","وحدة التخزين","بطاقة الشاشة","ذاكرة مؤقتة"],0],
+ ["من مؤسس شركة Microsoft؟",["ستيف جوبز","بيل غيتس","إيلون ماسك","مارك زوكربيرغ"],1],
+ ["ما لغة تستخدم كثيراً في تطوير صفحات الويب؟",["HTML","SQL فقط","Swift فقط","C فقط"],0],
+ ["ماذا تعني AI؟",["الإنترنت","الذكاء الاصطناعي","نظام التشغيل","الشبكة"],1],
+ ["ما الشركة المطورة لنظام Android؟",["Apple","Microsoft","Google","IBM"],2],
+ ["ما وظيفة RAM؟",["ذاكرة مؤقتة","طباعة","اتصال إنترنت","حماية الشاشة"],0],
+ ["أي امتداد يرتبط بملفات PDF؟",[".jpg",".pdf",".mp3",".exe"],1],
+ ["ما الجهاز المستخدم لتوجيه مؤشر الحاسوب؟",["الطابعة","الفأرة","السماعة","الماسح"],1]
+ ]
 };
 
-let difficulty="medium";
-let list=[],index=0;
-let player=0,ai=0,time=15;
-let clock=null,locked=false;
+let selected=Object.keys(database)[0];
+let questions=[],index=0,player=0,ai=0,time=15,clock=null,answered=false;
 
-function setDifficulty(level){
-difficulty=level;
-let names={easy:"سهل",medium:"متوسط",hard:"صعب"};
-document.getElementById("difficultyText").textContent=
-"المستوى: "+names[level];
-}
+const categoryBox=document.getElementById("categories");
+Object.keys(database).forEach(name=>{
+ let b=document.createElement("button");
+ b.className="category"+(name===selected?" selected":"");
+ b.textContent=name;
+ b.onclick=()=>{
+  selected=name;
+  document.querySelectorAll(".category").forEach(x=>x.classList.remove("selected"));
+  b.classList.add("selected");
+ };
+ categoryBox.appendChild(b);
+});
 
-function startGame(category){
-list=[...questions[category]].sort(()=>Math.random()-.5);
-index=0;player=0;ai=0;
-document.getElementById("home").classList.add("hidden");
-document.getElementById("game").classList.remove("hidden");
-document.getElementById("result").classList.add("hidden");
-updateScores();
-showQuestion();
+function startGame(){
+ questions=[...database[selected]].sort(()=>Math.random()-.5).slice(0,8);
+ index=0;player=0;ai=0;
+ document.getElementById("setup").classList.add("hidden");
+ document.getElementById("result").classList.add("hidden");
+ document.getElementById("game").classList.remove("hidden");
+ updateScores();showQuestion();
 }
 
 function updateScores(){
-document.getElementById("playerScore").textContent=player;
-document.getElementById("aiScore").textContent=ai;
+ document.getElementById("playerScore").textContent=player;
+ document.getElementById("aiScore").textContent=ai;
 }
 
 function showQuestion(){
-locked=false;
-time=15;
-document.getElementById("timer").textContent=time;
-document.getElementById("number").textContent=index+1;
-document.getElementById("feedback").textContent="";
-document.getElementById("aiStatus").textContent="🤖 الخصم يفكر...";
-
-let q=list[index];
-document.getElementById("question").textContent=q[0];
-
-let area=document.getElementById("answers");
-area.innerHTML="";
-
-q[1].forEach((answer,i)=>{
-let btn=document.createElement("button");
-btn.textContent=answer;
-btn.onclick=()=>answerQuestion(i);
-area.appendChild(btn);
-});
-
-clearInterval(clock);
-clock=setInterval(()=>{
-time--;
-document.getElementById("timer").textContent=time;
-if(time<=0){
-clearInterval(clock);
-answerQuestion(-1);
-}
-},1000);
+ clearInterval(clock);
+ answered=false;time=15;
+ let q=questions[index];
+ document.getElementById("question").textContent=
+ "السؤال "+(index+1)+" من "+questions.length+" : "+q[0];
+ document.getElementById("message").textContent="";
+ document.getElementById("next").classList.add("hidden");
+ let box=document.getElementById("answers");
+ box.innerHTML="";
+ q[1].forEach((answer,i)=>{
+  let b=document.createElement("button");
+  b.className="answer";b.textContent=answer;
+  b.onclick=()=>chooseAnswer(i,b);
+  box.appendChild(b);
+ });
+ updateTimer();
+ clock=setInterval(()=>{
+  time--;updateTimer();
+  if(time<=0)finishAnswer(-1);
+ },1000);
 }
 
-function botChance(){
-if(difficulty==="easy")return 0.45;
-if(difficulty==="medium")return 0.70;
-return 0.92;
+function updateTimer(){
+ document.getElementById("timer").textContent="⏱ "+time+" ثانية";
 }
 
-function answerQuestion(choice){
-if(locked)return;
-locked=true;
-clearInterval(clock);
-
-let correct=list[index][2];
-let buttons=document.querySelectorAll("#answers button");
-
-buttons.forEach((btn,i)=>{
-btn.disabled=true;
-if(i===correct)btn.style.background="#16834b";
-else if(i===choice)btn.style.background="#c0394b";
-});
-
-if(choice===correct){
-player+=10;
-document.getElementById("feedback").textContent="إجابة صحيحة! +10 نقاط";
-}else{
-document.getElementById("feedback").textContent=
-choice===-1?"انتهى الوقت!":"إجابة خاطئة!";
+function chooseAnswer(choice,button){
+ if(answered)return;
+ finishAnswer(choice);
 }
 
-let botCorrect=Math.random()<botChance();
-
-if(botCorrect){
-ai+=10;
-document.getElementById("aiStatus").textContent=
-"🤖 الخصم أجاب بشكل صحيح! +10 نقاط";
-}else{
-document.getElementById("aiStatus").textContent=
-"🤖 الخصم أخطأ في الإجابة!";
+function finishAnswer(choice){
+ if(answered)return;
+ answered=true;clearInterval(clock);
+ let q=questions[index];
+ let buttons=document.querySelectorAll(".answer");
+ buttons.forEach((b,i)=>{
+  b.disabled=true;
+  if(i===q[2])b.classList.add("correct");
+  else if(i===choice)b.classList.add("wrong");
+ });
+ if(choice===q[2]){
+  player++;
+  document.getElementById("message").textContent="إجابة صحيحة! أحسنت 🎉";
+ }else{
+  document.getElementById("message").textContent=
+   choice===-1?"انتهى الوقت! ⏰":"إجابة خاطئة! حاول في السؤال القادم.";
+ }
+ let level=document.getElementById("difficulty").value;
+ let chance=level==="easy"?.45:level==="medium"?.70:.92;
+ if(Math.random()<chance)ai++;
+ updateScores();
+ document.getElementById("next").classList.remove("hidden");
+ document.getElementById("next").textContent=
+  index===questions.length-1?"عرض النتيجة 🏆":"السؤال التالي ←";
 }
 
-updateScores();
-
-setTimeout(()=>{
-index++;
-if(index<list.length)showQuestion();
-else endGame();
-},1800);
+function nextQuestion(){
+ index++;
+ if(index>=questions.length){endGame();return;}
+ showQuestion();
 }
 
 function endGame(){
-clearInterval(clock);
-document.getElementById("game").classList.add("hidden");
-document.getElementById("result").classList.remove("hidden");
+ clearInterval(clock);
+ document.getElementById("game").classList.add("hidden");
+ document.getElementById("result").classList.remove("hidden");
+ let message=player>ai?"🏆 انتصرت في المعركة!":
+ player<ai?"🤖 فاز الخصم هذه المرة!":"🤝 تعادل!";
+ document.getElementById("resultText").innerHTML=
+ message+"<br><br>نتيجتك: "+player+
+ "<br>نتيجة الخصم: "+ai+
+ "<br><small>واصل اللعب لتحسين معلوماتك!</small>";
+}
 
-let winner;
-if(player>ai)winner="🎉 أنت الفائز!";
-else if(ai>player)winner="🤖 الذكاء الاصطناعي فاز!";
-else winner="🤝 تعادل!";
-
-document.getElementById("winner").textContent=winner;
-document.getElementById("finalScore").textContent=
-"نتيجتك: "+player+" | نتيجة الخصم: "+ai;
+function backHome(){
+ document.getElementById("result").classList.add("hidden");
+ document.getElementById("setup").classList.remove("hidden");
 }
 </script>
 </body>
